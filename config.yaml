@@ -1,0 +1,24 @@
+paths:
+  raw: data/raw
+  processed: data/processed
+  reports: data/reports
+  truth: data/truth      # answer key for synthetic data; only evaluate.py reads it
+  logs: logs
+
+history_days: 30         # past days used to learn each customer's normal behaviour
+
+cleaning:
+  max_amount: 10000000   # anything above this is treated as a data error
+
+rules:
+  min_history: 5         # past debits needed before comparing with "usual" spend
+  high_amount:      {multiplier: 8,  min_amount: 20000, points: 50}
+  velocity:         {window_minutes: 10, min_count: 5,  points: 50}
+  night_large:      {start_hour: 0, end_hour: 5, multiplier: 4, min_amount: 10000, points: 50}
+  new_city_large:   {multiplier: 3,  min_amount: 10000, points: 50}
+  impossible_travel: {window_minutes: 60, points: 60}
+  structuring:      {lower: 45000, upper: 50000, window_hours: 24, min_count: 3, points: 60}
+
+risk:
+  flag_score: 50         # transactions scoring this or more are flagged
+  high_score: 80

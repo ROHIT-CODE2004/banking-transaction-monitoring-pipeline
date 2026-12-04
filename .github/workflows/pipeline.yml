@@ -1,0 +1,42 @@
+name: Banking data pipeline
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 0 * * *"   # daily, 00:30 UTC = 06:00 IST
+    - cron: "30 1 1 * *"   # monthly, 1st day, 07:00 IST
+
+permissions:
+  contents: read
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Run tests
+        run: python -m pytest -q
+      # The runner starts empty, so the demo recreates recent synthetic data each time.
+      - name: Generate synthetic data
+        run: python -m src.generate_data --days 70 --end "$(TZ=Asia/Kolkata date -d yesterday +%F)"
+      - name: Run pipeline
+        run: python main.py
+      - name: Monthly report
+        if: github.event.schedule == '30 1 1 * *'
+        run: python main.py --monthly-report "$(TZ=Asia/Kolkata date -d yesterday +%Y-%m)"
+      - name: Evaluate fraud rules
+        run: python -m src.evaluate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ github.run_number }}
+          path: |
+            data/reports/
+            logs/
+          retention-days: 14
